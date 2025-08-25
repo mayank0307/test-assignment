@@ -160,6 +160,8 @@ const Clients = () => {
   const [selectedUserId, setSelectedUserId] = useState("");
   const [openFilters, setOpenFilters] = useState("");
   const [openUser, setOpenUser] = useState(false);
+  const [openAddClient, setOpenAddClient] = useState(false);
+  const [editClientData, setEditClientData] = useState(null);
 
   ////////////////////////////////////// USE EFFECTS ////////////////////////////////////
   useEffect(() => {
@@ -172,11 +174,11 @@ const Clients = () => {
 
   ////////////////////////////////////// FUNCTIONS //////////////////////////////////////////
   const handleClickOpen = () => {
-    setOpenUser(true);
+  setOpenAddClient(true);
   };
   const handleOpenEditModal = (employee) => {
-    dispatch(getUserReducer(employee));
-    setOpenEditModal(true);
+  setEditClientData(employee);
+  setOpenEditModal(true);
   };
   const handleOpenDeleteModal = (userId) => {
     setSelectedUserId(userId);
@@ -185,15 +187,59 @@ const Clients = () => {
 
   return (
     <div className="w-full">
+      {/* Add Client Button */}
+      <div className="flex justify-end mb-4">
+        <button
+          className="bg-primary-red px-4 py-2 rounded-lg text-white hover:bg-red-400 font-thin shadow"
+          onClick={() => setOpenAddClient(true)}
+        >
+          Add Client
+        </button>
+      </div>
+
+      <User open={openAddClient} setOpen={setOpenAddClient} />
+
+      {/* Edit Client Modal */}
+      {openEditModal && (
+        <User open={openEditModal} setOpen={setOpenEditModal} userData={editClientData} isEdit />
+      )}
 
       <DeleteClient open={openDeleteModal} setOpen={setOpenDeleteModal} userId={selectedUserId} />
       <Filter open={openFilters} setOpen={setOpenFilters} />
-      <User open={openUser} setOpen={setOpenUser} />
-
       <Topbar />
       <Table
         rows={clients}
-        columns={columns}
+        columns={columns.map(col =>
+          col.field === 'action'
+            ? {
+                ...col,
+                renderCell: (params) => (
+                  <div className="flex gap-[10px]">
+                    {loggedUser?.role != 'employee' && (
+                      <>
+                        <Tooltip placement="top" title="Edit" arrow>
+                          <span>
+                            <CiEdit
+                              onClick={() => handleOpenEditModal(params.row)}
+                              className="cursor-pointer text-green-500 text-[23px] hover:text-green-600"
+                            />
+                          </span>
+                        </Tooltip>
+                        <Tooltip placement="top" title="Delete" arrow>
+                          <span>
+                            <PiTrashLight
+                              onClick={() => handleOpenDeleteModal(params.row._id)}
+                              className="cursor-pointer text-red-500 text-[23px] hover:text-red-400"
+                            />
+                          </span>
+                        </Tooltip>
+                      </>
+                    )}
+                  </div>
+                )
+              }
+            : col
+        )}
         isFetching={isFetching}
         error={error}
         rowsPerPage={10}
