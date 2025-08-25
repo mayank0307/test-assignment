@@ -24,6 +24,12 @@ const Transition = React.forwardRef(function Transition(props, ref) {
 });
 
 const CreateUser = ({ open, setOpen, scroll }) => {
+  const validatePhone = (phone) => {
+    return /^\d{10}$/.test(phone);
+  };
+  const validateEmail = (email) => {
+    return /^\S+@\S+\.\S+$/.test(email);
+  };
   //////////////////////////////////////// VARIABLES /////////////////////////////////////
   const { isFetching } = useSelector((state) => state.user);
   const dispatch = useDispatch();
@@ -35,29 +41,53 @@ const CreateUser = ({ open, setOpen, scroll }) => {
     phone: "",
     email: "",
   }
+  const initialValidationState = {
+    firstName: "",
+    lastName: "",
+    username: "",
+    password: "",
+    phone: "",
+    email: "",
+  }
 
   //////////////////////////////////////// STATES /////////////////////////////////////
   const [employeeData, setEmployeeData] = useState(initialEmployeeState);
+  const [validationErrors, setValidationErrors] = useState(initialValidationState);
 
   //////////////////////////////////////// USE EFFECTS /////////////////////////////////////
 
   //////////////////////////////////////// FUNCTIONS /////////////////////////////////////
   const handleSubmit = (e) => {
-    e.preventDefault();
-    const { firstName, lastName, username, password, phone, email } = employeeData
-    if (!firstName || !lastName || !username || !password || !phone  )
-      return alert("Make sure to provide all the fields")
-    dispatch(createEmployee(employeeData, setOpen));
-    setEmployeeData(initialEmployeeState)
+  e.preventDefault();
+  const { firstName, lastName, username, password, phone, email } = employeeData;
+  let errors = {};
+  errors.firstName = !firstName ? "First name is required" : "";
+  errors.lastName = !lastName ? "Last name is required" : "";
+  errors.username = !username ? "Username is required" : "";
+  errors.password = !password ? "Password is required" : "";
+  errors.phone = !phone
+    ? "Phone is required"
+    : (!validatePhone(phone)
+        ? "Phone must be exactly 10 digits"
+        : "");
+  errors.email = email && !validateEmail(email) ? "Email must be in format abc@xyz.com" : "";
+  setValidationErrors(errors);
+  const hasError = Object.values(errors).some((msg) => msg);
+  if (hasError) return;
+  dispatch(createEmployee(employeeData, setOpen));
+  setEmployeeData(initialEmployeeState);
+  setValidationErrors(initialValidationState);
   };
 
   const handleChange = (field, value) => {
-    setEmployeeData((prevFilters) => ({ ...prevFilters, [field]: value, }));
+  setEmployeeData((prevFilters) => ({ ...prevFilters, [field]: value, }));
+  setValidationErrors((prev) => ({ ...prev, [field]: "" }));
   };
 
   const handleClose = () => {
-    setOpen(false);
-    setEmployeeData(initialEmployeeState)
+  setOpen(false);
+  setEmployeeData(initialEmployeeState);
+  setValidationErrors(initialValidationState);
   };
 
   return (
@@ -94,6 +124,9 @@ const CreateUser = ({ open, setOpen, scroll }) => {
                     value={employeeData.firstName}
                     onChange={(e) => handleChange('firstName', e.target.value)}
                   />
+                  {validationErrors.firstName && (
+                    <div style={{ color: 'red', fontSize: '0.85em' }}>{validationErrors.firstName}</div>
+                  )}
                 </td>
               </tr>
               <tr>
@@ -105,6 +138,9 @@ const CreateUser = ({ open, setOpen, scroll }) => {
                     value={employeeData.lastName}
                     onChange={(e) => handleChange('lastName', e.target.value)}
                   />
+                  {validationErrors.lastName && (
+                    <div style={{ color: 'red', fontSize: '0.85em' }}>{validationErrors.lastName}</div>
+                  )}
                 </td>
               </tr>
               <tr>
@@ -116,6 +152,9 @@ const CreateUser = ({ open, setOpen, scroll }) => {
                     value={employeeData.username}
                     onChange={(e) => handleChange('username', e.target.value)}
                   />
+                  {validationErrors.username && (
+                    <div style={{ color: 'red', fontSize: '0.85em' }}>{validationErrors.username}</div>
+                  )}
                 </td>
               </tr>
               <tr>
@@ -128,6 +167,9 @@ const CreateUser = ({ open, setOpen, scroll }) => {
                     value={employeeData.email}
                     onChange={(e) => handleChange('email', e.target.value)}
                   />
+                  {validationErrors.email && (
+                    <div style={{ color: 'red', fontSize: '0.85em' }}>{validationErrors.email}</div>
+                  )}
                 </td>
               </tr>
               <tr>
@@ -140,6 +182,9 @@ const CreateUser = ({ open, setOpen, scroll }) => {
                     size="small"
                     fullWidth
                   />
+                  {validationErrors.password && (
+                    <div style={{ color: 'red', fontSize: '0.85em' }}>{validationErrors.password}</div>
+                  )}
                 </td>
               </tr>
               <tr>
@@ -152,6 +197,9 @@ const CreateUser = ({ open, setOpen, scroll }) => {
                     onChange={(e) => handleChange("phone", e.target.value)}
                     fullWidth
                   />
+                  {validationErrors.phone && (
+                    <div style={{ color: 'red', fontSize: '0.85em' }}>{validationErrors.phone}</div>
+                  )}
                 </td>
               </tr>
             </table>
